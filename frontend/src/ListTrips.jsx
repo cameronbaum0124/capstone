@@ -3,11 +3,13 @@ import "./ListTrips.css"
 import ArchiveTrip from "./ArchiveTrip"
 import EditTrip from "./EditTrip"
 import { Trash, Pencil } from 'lucide-react';
+import { apiFetch } from "./api";
 
 
 export default function ListTrips({dummy, triggerFetch}) {
 
-    const [trips, setTrips] = useState([]); 
+    const [activeTrips, setActiveTrips] = useState([]); 
+    const [archivedTrips, setArchivedTrips] = useState([]); 
     const [error, setError] = useState("");
     const [tripBeingEdited, setTripBeingEdited] = useState(null);
 
@@ -16,9 +18,20 @@ export default function ListTrips({dummy, triggerFetch}) {
     // on first page load, want to trigger this
     async function getTrips() {
         try {
-            const res = await fetch("/api/active-trips");
+            const res = await apiFetch("/api/active-trips");
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            setTrips(await res.json());
+            setActiveTrips(await res.json());
+            setError(null);
+        } catch (e) {
+            setError(e.message);
+        }
+    }
+
+    async function getArchivedTrips() {
+        try {
+            const res = await apiFetch("/api/archived-trips");
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            setArchivedTrips(await res.json());
             setError(null);
         } catch (e) {
             setError(e.message);
@@ -28,10 +41,11 @@ export default function ListTrips({dummy, triggerFetch}) {
     // when the page first loads, this issues the getTrips() function
     useEffect(() => {
         getTrips();
+        getArchivedTrips();
     }, [dummy]);
 
     // function to display a trip's name
-    function displayTrip(trip) {
+    function displayActiveTrips(trip) {
         return (
             <div key={`trip_${trip.id}`} className="trip_item">
                 <div>{trip.name}</div>
@@ -43,9 +57,24 @@ export default function ListTrips({dummy, triggerFetch}) {
         )
     }
 
+    function displayArchivedTrips(trip) {
+        return (
+            <div key={`trip_${trip.id}`} className="trip_item">
+                <div>{trip.name}</div>
+                <div>{trip.location}</div>
+                <Pencil className="button" onClick={() => setTripBeingEdited(tripBeingEdited === trip.id ? null : trip.id)} />
+                { tripBeingEdited === trip.id && <EditTrip triggerFetch={triggerFetch} trip={trip}/>}
+            </div>
+        )
+    }
+
     return (
         <div>
-            {trips.map(displayTrip)}
+            <h1>Active Trips</h1>
+            {activeTrips.map(displayActiveTrips)}
+            <br />
+            <h1>Archived Trips</h1>
+            {archivedTrips.map(displayArchivedTrips)}
         </div>
     )
 }

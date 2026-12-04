@@ -5,9 +5,13 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
+from typing import Annotated
 
 from . import models, schemas
 from .db import Base, engine, get_db
+
+from . import auth
+from .auth import get_current_user
 
 
 @asynccontextmanager
@@ -18,6 +22,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Capstone API", lifespan=lifespan)
+app.include_router(auth.router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -26,6 +31,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+user_dependency = Annotated[dict, Depends(get_current_user)]
 
 @app.get("/api/health")
 def health(db: Session = Depends(get_db)):
@@ -33,19 +39,26 @@ def health(db: Session = Depends(get_db)):
     return {"status": "ok"}
 
 
-@app.get("/api/trips", response_model=list[schemas.TripRead])
+@app.get("/", status_code=status.HTTP_200_OK)
+async def user(user: user_dependency, db: Session = Depends(get_db)):
+    if user is None:
+        raise HTTPException(status_code=401, detail='Authentication Failed')
+    return {"User": user}
+
+
+@app.get("/api/archived-trips", response_model=list[schemas.TripRead], dependencies=[Depends(get_current_user)])
 def list_trips(db: Session = Depends(get_db)):
     """ Gets all trips and their data """
-    return db.scalars(select(models.Trip).order_by(models.Trip.id)).all()
+    return db.scalars(select(models.Trip).where(models.Trip.archived==True).order_by(models.Trip.id)).all()
 
 
-@app.get("/api/active-trips", response_model=list[schemas.TripRead])
+@app.get("/api/active-trips", response_model=list[schemas.TripRead], dependencies=[Depends(get_current_user)])
 def list_active_trips(db: Session = Depends(get_db)):
     """ Gets all trips and their data """
     return db.scalars(select(models.Trip).where(models.Trip.archived==False).order_by(models.Trip.id)).all()
 
 
-@app.post("/api/trips", response_model=schemas.TripRead, status_code=201)
+@app.post("/api/trips", response_model=schemas.TripRead, status_code=201, dependencies=[Depends(get_current_user)])
 def create_item(payload: schemas.TripCreate, db: Session = Depends(get_db)):
     """ Creates a trip and adds it to the database """
     trip = models.Trip(**payload.model_dump())
@@ -54,7 +67,7 @@ def create_item(payload: schemas.TripCreate, db: Session = Depends(get_db)):
     return trip
 
 
-@app.patch("/api/trips/{trip_id}", response_model=schemas.TripRead)
+@app.patch("/api/trips/{trip_id}", response_model=schemas.TripRead, dependencies=[Depends(get_current_user)])
 def update_trip(trip_id: int, new_trip: schemas.TripUpdate, db: Session = Depends(get_db)):
     """ Updating an existing trip by id """
     trip = db.get(models.Trip, trip_id)
@@ -79,7 +92,7 @@ def update_trip(trip_id: int, new_trip: schemas.TripUpdate, db: Session = Depend
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
 
     
-@app.delete("/api/trips/{trip_id}", status_code=204)
+@app.delete("/api/trips/{trip_id}", status_code=204, dependencies=[Depends(get_current_user)])
 def delete_item(trip_id: int, db: Session = Depends(get_db)):
     """ Deleting a trip by id """
     trip = db.get(models.Trip, trip_id)

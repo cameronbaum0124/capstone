@@ -1,5 +1,6 @@
 import { useEffect, useState} from "react";
 import { Pencil } from 'lucide-react';
+import { apiFetch } from "./api";
 
 export default function EditTrip({triggerFetch, trip}) {
 
@@ -24,7 +25,7 @@ export default function EditTrip({triggerFetch, trip}) {
             archived
         };
 
-        const response = await fetch(`/api/trips/${trip.id}`, {
+        const response = await apiFetch(`/api/trips/${trip.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(tripData),

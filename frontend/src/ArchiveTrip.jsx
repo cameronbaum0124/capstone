@@ -1,5 +1,6 @@
 import { useEffect, useState} from "react";
 import { Trash } from 'lucide-react';
+import { apiFetch } from "./api";
 
 export default function ArchiveTrip({triggerFetch, id}) {
 
@@ -9,7 +10,7 @@ export default function ArchiveTrip({triggerFetch, id}) {
             "archived": "true"
         };
 
-        const response = await fetch(`/api/trips/${id}`, {
+        const response = await apiFetch(`/api/trips/${id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(archiveString),

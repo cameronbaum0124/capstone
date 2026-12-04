@@ -1,4 +1,5 @@
 import { useEffect, useState} from "react";
+import { apiFetch } from "./api";
 
 export default function CreateTrip({triggerFetch}) {
 
@@ -8,7 +9,7 @@ export default function CreateTrip({triggerFetch}) {
     const [start_date, setStartDate] = useState("");
     const [end_date, setEndDate] = useState("");
     const [cost, setCost] = useState("");
-
+    // hi im kennedy and i like this 
     async function add(e) {
         e.preventDefault();
 
@@ -22,7 +23,7 @@ export default function CreateTrip({triggerFetch}) {
         };
 
         if (!name.trim() || !trip_type || !location.trim() || !start_date.trim() || !end_date.trim() || !cost) return;
-        const response = await fetch("/api/trips", {
+        const response = await apiFetch("/api/trips", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(tripData),

@@ -11,6 +11,13 @@ class TripType(enum.Enum):
     EXCHANGE = "Exchange"
     DIRECT = "Direct"
 
+class Users(Base):
+    __tablename__ = 'users'
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    username: Mapped[str] = mapped_column(String(1000), unique=True)
+    hashed_password: Mapped[str] = mapped_column(String(1000))
+
 # A class that defines the model for the 'trips' table
 class Trip(Base):
     __tablename__ = "trips"
